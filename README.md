@@ -60,8 +60,6 @@ and the compositor-specific parts (layer rules, a keybind) are optional.
 
 ## Screenshots
 
-![The full desktop: bar, terminal and wallpaper](docs/screenshots/desktop.png)
-
 A walkthrough: switching workspaces, notifications popping up (and then
 listed in the control center), the media and metrics drop-downs, the control
 center's VPN, Wi-Fi, airplane and do-not-disturb toggles, the volume OSD and
