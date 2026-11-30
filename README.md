@@ -55,6 +55,26 @@ and the compositor-specific parts (layer rules, a keybind) are optional.
 
 ## Screenshots
 
+![The full desktop: bar, terminal and wallpaper](docs/screenshots/desktop.png)
+
+A walkthrough: switching workspaces, notifications popping up (and then
+listed in the control center), the media and metrics drop-downs, the control
+center's VPN, Wi-Fi, airplane and do-not-disturb toggles, the volume OSD and
+the calendar ([MP4, full quality, with sound](docs/screenshots/walkthrough.mp4)).
+Playback is paused from the media drop-down and resumed from the chip's ring,
+the drop-down's open button jumps to the player's window, and the laptop is
+unplugged while the control center is open, so its battery card switches
+from charging to on battery.
+Networking in it is simulated, so nothing was actually connected or
+disconnected.
+
+![Walkthrough of the bar and its drop-downs](docs/screenshots/walkthrough.gif)
+
+The workspace pills, with the active one widened and the focused window's
+title beside them:
+
+![Workspace pills and window title](docs/screenshots/workspaces.png)
+
 | Control center | Media |
 |---|---|
 | ![Control center](docs/screenshots/control-center.png) | ![Media drop-down](docs/screenshots/media.png) |
