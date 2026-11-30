@@ -53,4 +53,31 @@ if grep -qE "$fatal" "$work/log" || grep -q '^Error:' "$work/log"; then
   grep -E "$fatal" "$work/log" >&2 || true
   status=1
 fi
+
+# Using one of the shell's singletons (Config, Net, ...) without importing
+# its module. qmllint reports that only as unqualified access, too noisy to
+# gate on, and at runtime it's a ReferenceError the moment that code runs
+# (e.g. a click handler), not when the shell loads. Files see their own
+# directory's types without an import.
+missing=$(
+  grep -l '^pragma Singleton' -r "$work/qs" --include='*.qml' | while read -r single; do
+    dir=$(dirname "$single")
+    name=$(basename "$single" .qml)
+    module=${dir#"$work"/}
+    module=${module//\//.}
+    for f in "${files[@]}"; do
+      [ "$(dirname "$f")" = "$dir" ] && continue
+      # Comments stripped; not preceded by a path or member separator.
+      if sed 's|//.*||' "$f" | grep -qE "(^|[^A-Za-z0-9_./])$name\." && ! grep -qE "^import $module\$" "$f"; then
+        echo "${f#"$work"/}: uses $name but doesn't import $module"
+      fi
+    done
+  done
+)
+if [ -n "$missing" ]; then
+  echo >&2
+  echo "qmllint: singletons used without their import (ReferenceError at runtime):" >&2
+  echo "$missing" >&2
+  status=1
+fi
 exit "$status"

@@ -244,7 +244,9 @@ setup:
 ```sh
 nix develop        # quickshell, qmlls / qmllint / qmlformat, matugen
 qs -p shell        # run from the checkout; QML edits hot-reload
-nix flake check    # lints the QML (fails on errors that stop it loading)
+nix flake check    # lints the QML: fails on errors that stop it loading, and
+                   # on a shared singleton (Config, Net, ...) used without
+                   # its import, a ReferenceError only when that code runs
 nix fmt
 ```
 
