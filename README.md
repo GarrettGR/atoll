@@ -97,7 +97,10 @@ When the tray fills up, the right island compacts instead of overflowing
 
 The left island (workspaces, window title) sits left of the notch. The tray
 island sits just right of it, and the right island fills the space from there
-to the screen edge. The window title cuts off rather than reaching the notch.
+to the screen edge. The window title cuts off rather than reaching the notch:
+
+![A long window title cut off just before the notch, with the tray island on its other side](docs/screenshots/notch-title.jpeg)
+
 The right island never grows over the tray. Instead, it gives way in this
 order:
 
