@@ -16,6 +16,7 @@ Singleton {
     readonly property int barHeight: json.barHeight
     // Qt time format for clock-style times (bar, calendar, notifications).
     readonly property string timeFormat: json.use24Hour ? "HH:mm" : "h:mm AP"
+    readonly property string timeFormatSeconds: json.use24Hour ? "HH:mm:ss" : "h:mm:ss AP"
     readonly property var notches: json.notches
     readonly property var workspaceIcons: json.workspaceIcons
     readonly property var commands: json.commands

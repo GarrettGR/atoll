@@ -10,8 +10,10 @@ import qs
 // the Grafana dashboards for free.
 //
 // Polls lightly (bar chip: CPU + power every 5 s) while the panel is closed,
-// as often as the panel (2 s) while the chip is hovered (`watching`), and
-// fully (every 2 s, history every 10 s) while the panel is open. Anything a host
+// as often as the panel (1 s) while the chip is hovered (`watching`), and
+// fully (every 1 s, history every 10 s) while the panel is open. 1 s matches
+// the scrape interval the asahi telemetry setup uses; slower scrapes just
+// repeat values. Anything a host
 // doesn't export (no GPU exporter, no SMC sensors) comes back empty and the
 // UI hides it.
 Singleton {
@@ -255,7 +257,7 @@ Singleton {
         running: root.enabled
         repeat: true
         triggeredOnStart: true
-        interval: root.fast ? 2000 : 5000
+        interval: root.fast ? 1000 : 5000
         onTriggered: root.detailed ? root.pollFull() : root.pollLight()
     }
     Timer {

@@ -46,7 +46,10 @@ ColumnLayout {
     SystemClock {
         id: clock
 
-        precision: SystemClock.Minutes
+        // Seconds for the big clock, ticking only while the calendar shows
+        // (it stays loaded when hidden).
+        enabled: root.visible
+        precision: SystemClock.Seconds
     }
 
     // Header: weekday + full date (week/day-of-year underneath), time on
@@ -82,7 +85,7 @@ ColumnLayout {
         }
         StyledText {
             Layout.alignment: Qt.AlignTop
-            text: Qt.formatDateTime(clock.date, Config.timeFormat)
+            text: Qt.formatDateTime(clock.date, Config.timeFormatSeconds)
             font.pixelSize: Config.font.headline + 18
             font.weight: Font.Light
             font.features: ({
