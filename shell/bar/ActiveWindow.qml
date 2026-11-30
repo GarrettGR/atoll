@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs
 import qs.components
+import qs.services
 
 // App icon + title of the focused window, via wlr-foreign-toplevel
 // (ToplevelManager), which niri and sway also implement.
@@ -12,7 +13,7 @@ RowLayout {
     id: root
 
     readonly property var toplevel: ToplevelManager.activeToplevel
-    readonly property var entry: toplevel ? DesktopEntries.heuristicLookup(toplevel.appId) : null
+    readonly property var entry: toplevel ? Apps.lookup(toplevel.appId) : null
 
     spacing: Config.gap.medium
     // Shown by the Reveal around it in Bar.qml.

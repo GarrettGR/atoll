@@ -92,7 +92,7 @@ Singleton {
     function windowFor(p: MprisPlayer): var {
         if (!p)
             return null;
-        const entry = p.desktopEntry ? DesktopEntries.heuristicLookup(p.desktopEntry) : null;
+        const entry = p.desktopEntry ? Apps.lookup(p.desktopEntry) : null;
         const ids = [p.desktopEntry, entry?.id, entry?.startupClass].filter(x => x).map(x => x.toLowerCase().replace(/\.desktop$/, ""));
         const wins = ToplevelManager.toplevels.values.filter(t => {
             const app = (t.appId ?? "").toLowerCase();
@@ -100,7 +100,7 @@ Singleton {
                 return false;
             if (ids.includes(app))
                 return true;
-            const e = entry ? DesktopEntries.heuristicLookup(t.appId) : null;
+            const e = entry ? Apps.lookup(t.appId) : null;
             return e !== null && e.id === entry.id;
         });
         const title = (p.trackTitle ?? "").toLowerCase();
@@ -111,11 +111,11 @@ Singleton {
     function appName(p: MprisPlayer): string {
         if (!p)
             return "";
-        const entry = p.desktopEntry ? DesktopEntries.heuristicLookup(p.desktopEntry) : null;
+        const entry = p.desktopEntry ? Apps.lookup(p.desktopEntry) : null;
         return entry?.name || p.identity || "Media";
     }
     function appIcon(p: MprisPlayer): string {
-        const entry = p?.desktopEntry ? DesktopEntries.heuristicLookup(p.desktopEntry) : null;
+        const entry = p?.desktopEntry ? Apps.lookup(p.desktopEntry) : null;
         return entry?.icon || p?.desktopEntry || "";
     }
 }
