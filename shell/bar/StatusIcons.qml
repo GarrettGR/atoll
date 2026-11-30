@@ -181,7 +181,7 @@ Rectangle {
         tooltip: root.open ? "" : (() => {
             const lines = [];
             if (Net.wired || Net.wifiDevice)
-                lines.push(Net.wired ? "Ethernet" : Net.activeWifi ? `Wi-Fi: ${Net.activeWifi.name} (${Math.round(Net.activeWifi.signalStrength * 100)}%)` : Net.name);
+                lines.push(Net.summary);
             if (Vpn.active.length)
                 lines.push("VPN: " + Vpn.active.map(c => c.name).join(", "));
             if (root.bt && !Net.airplane)

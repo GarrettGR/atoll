@@ -82,6 +82,8 @@ self: {
         audioMixer = [(lib.getExe' pkgs.lxqt.pavucontrol-qt "pavucontrol-qt")];
         networkEditor = [(lib.getExe' pkgs.networkmanagerapplet "nm-connection-editor")];
         nmcli = lib.getExe' pkgs.networkmanager "nmcli";
+        # Default routes, to tell which connection carries traffic.
+        ip = lib.getExe' pkgs.iproute2 "ip";
         brightnessctl = lib.getExe pkgs.brightnessctl;
         # BlueZ pairing agent the shell runs as a child (see bt-agent.py).
         btAgent = "${btAgent}";

@@ -109,6 +109,7 @@ Singleton {
                     audioMixer: ["pavucontrol"],
                     networkEditor: ["nm-connection-editor"],
                     nmcli: "nmcli",
+                    ip: "ip",
                     brightnessctl: "brightnessctl",
                     lock: ["loginctl", "lock-session"],
                     logout: ["uwsm", "stop"],

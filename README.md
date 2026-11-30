@@ -27,9 +27,16 @@ and the compositor-specific parts (layer rules, a keybind) are optional.
   chip shrinks to its ring, the date and the power reading drop out, and only
   then does the media chip hide.
 - **Drop-downs:**
-  - Control center: session actions, battery, Wi-Fi / Bluetooth / VPN
-    lists, airplane mode, do-not-disturb, caffeine, volume / mic /
-    brightness sliders and notifications.
+  - Control center: session actions, battery, Wi-Fi / Ethernet / Bluetooth /
+    VPN cards, airplane mode, do-not-disturb, caffeine, volume / mic /
+    brightness sliders and notifications. The Wi-Fi, Ethernet and Bluetooth
+    cards appear only when that hardware is present (VPN always, since with
+    no profiles it's how you add one), and the small toggles widen to fill
+    the last row when the cards leave it half empty. With one Ethernet
+    adapter (a USB adapter, or a phone tethering over USB) its card connects
+    and disconnects it and opens its settings; with several, it lists them,
+    each with its own toggle, named from their hardware (e.g. "iPhone (USB
+    tethering)", "Realtek RTL8153 Gigabit Ethernet Adapter").
   - Media: artwork that adapts between square and 16:9 (letterboxed beyond
     that), seek bar, transport, shuffle / repeat and a player switcher.
   - Metrics: CPU, memory, GPU and power cards with 10-minute sparklines,
@@ -78,7 +85,7 @@ still run past the screen edge.
 | Tray | Its items (minus `trayHidden`) | No items: the island disappears and the right island can extend to the notch |
 | Media chip | A player with a track: progress ring, play/pause glyph, short title (bracketed "(Official Video)"-style noise removed) | No player, or no space (above) |
 | Metrics chip | CPU ring, and system power where the SMC sensor exists | No Prometheus configured |
-| Network | Wired; Wi-Fi with signal strength; Wi-Fi off (red, slashed) | Airplane mode, or no Wi-Fi hardware and no wired link |
+| Network | The connection carrying traffic (lowest-metric default route), Ethernet or Wi-Fi with signal strength; Wi-Fi off (red, slashed). The tooltip lists the others connected | Airplane mode, or no Wi-Fi hardware and no wired link |
 | VPN | Connected, or connecting (pulses, e.g. while an SSO login is open) | Disconnected |
 | Bluetooth | On; a device connected; off (red, slashed) | Airplane mode, or no adapter |
 | Airplane / do-not-disturb / caffeine | While on | Off |
@@ -230,10 +237,19 @@ setup:
   then numeric names. Compositors without ext-workspace (e.g. GNOME) show no
   workspace pills.
 - **Networking is NetworkManager.** Wi-Fi goes through Quickshell's
-  NetworkManager integration and VPNs through `nmcli`. VPN logins (passwords,
-  SSO pages) are prompted by NetworkManager's secret agent, usually
-  nm-applet, so keep it running. `trayHidden = ["nm-applet"]` hides just its
-  tray icon. Without an agent, a VPN that needs credentials fails to connect.
+  NetworkManager integration, and VPNs, Ethernet connect / disconnect and
+  adapter names (NetworkManager's vendor / product / driver info) through
+  `nmcli`. VPN logins (passwords, SSO pages) are prompted by
+  NetworkManager's secret agent, usually nm-applet, so keep it running.
+  `trayHidden = ["nm-applet"]` hides just its tray icon. Without an agent, a
+  VPN that needs credentials fails to connect.
+- **"In use" comes from the routing table.** Quickshell doesn't expose
+  NetworkManager's primary connection, so the bar reads the default routes
+  (`ip route`) and takes the lowest-metric one on a Wi-Fi or Ethernet device.
+  A VPN's own default route is skipped; it runs over one of those.
+- **One Wi-Fi adapter at a time.** With several Wi-Fi adapters, the Wi-Fi
+  card and network list follow the one in use (else the first), with no way
+  yet to pick another. Ethernet adapters are all listed.
 - **The palette expects matugen 4's JSON.** The module converts
   `matugen --json hex` output (`.colors.<role>.dark.color`) into the shell's
   palette file. matugen comes from nixpkgs, so a future release that changes

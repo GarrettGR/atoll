@@ -4,7 +4,8 @@ import qs
 import qs.components
 
 // M3 quick-settings tile. The left part toggles; if `expandable`, a chevron
-// on the right opens a detail list (Wi-Fi networks, Bluetooth devices).
+// on the right opens a detail list (Wi-Fi networks, Bluetooth devices), or
+// with `actionIcon` set, that icon does something else (e.g. settings).
 Rectangle {
     id: root
 
@@ -16,6 +17,7 @@ Rectangle {
     property bool expanded: false
     property string tooltip: ""
     property string expandTooltip: expanded ? "Hide details" : "Show details"
+    property string actionIcon: ""
 
     signal toggled
     signal expandToggled
@@ -70,7 +72,7 @@ Rectangle {
         IconButton {
             visible: root.expandable
             size: 32
-            icon: root.expanded ? "expand_less" : "expand_more"
+            icon: root.actionIcon || (root.expanded ? "expand_less" : "expand_more")
             iconColor: root.active ? Colors.m3onPrimary : Colors.m3onSurfaceVariant
             tooltip: root.expandTooltip
             onClicked: root.expandToggled()
