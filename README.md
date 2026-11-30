@@ -36,7 +36,9 @@ and the compositor-specific parts (layer rules, a keybind) are optional.
     adapter (a USB adapter, or a phone tethering over USB) its card connects
     and disconnects it and opens its settings; with several, it lists them,
     each with its own toggle, named from their hardware (e.g. "iPhone (USB
-    tethering)", "Realtek RTL8153 Gigabit Ethernet Adapter").
+    tethering)", "Realtek RTL8153 Gigabit Ethernet Adapter"). Airplane mode
+    is only on when you turn it on (both radios being off isn't airplane
+    mode), and turning it off puts each radio back the way it was.
   - Media: artwork that adapts between square and 16:9 (letterboxed beyond
     that), seek bar, transport, shuffle / repeat and a player switcher.
   - Metrics: CPU, memory, GPU and power cards with 10-minute sparklines,

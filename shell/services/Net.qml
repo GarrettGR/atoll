@@ -174,14 +174,74 @@ Singleton {
         Networking.wifiEnabled = on;
     }
 
-    // Airplane mode = Wi-Fi and Bluetooth both off (no separate rfkill state).
-    readonly property bool airplane: !wifiEnabled && !(Bluetooth.defaultAdapter?.enabled ?? false)
+    // ---- Airplane mode ---------------------------------------------------------
+    // Only on when chosen: Wi-Fi and Bluetooth both being off isn't airplane
+    // mode by itself. Turning it on remembers each radio's state; turning it
+    // off restores exactly that (Bluetooth that was already off stays off).
+    // Turning a radio back on by hand ends airplane mode, leaving the other
+    // as it is. Only a radio switching *on* counts: turning airplane mode on
+    // switches them off one at a time (asynchronously), and "one still on"
+    // mid-way mustn't end it. Persisted (with the saved radio states) so it
+    // survives a shell restart; if a radio came back on meanwhile (a
+    // reboot), it's dropped.
+    readonly property var bt: Bluetooth.defaultAdapter
+    readonly property bool btEnabled: bt?.enabled ?? false
+    readonly property bool airplane: state.airplane
 
     function setAirplane(on: bool) {
-        Networking.wifiEnabled = !on;
-        if (Bluetooth.defaultAdapter)
-            Bluetooth.defaultAdapter.enabled = !on;
+        if (on === state.airplane)
+            return;
+        if (on) {
+            state.wifiBefore = wifiEnabled;
+            state.btBefore = btEnabled;
+            state.airplane = true;
+            Networking.wifiEnabled = false;
+            if (bt)
+                bt.enabled = false;
+        } else {
+            state.airplane = false;
+            Networking.wifiEnabled = state.wifiBefore;
+            if (bt)
+                bt.enabled = state.btBefore;
+        }
+        stateFile.writeAdapter();
     }
+    function endAirplane() {
+        if (state.airplane) {
+            state.airplane = false;
+            stateFile.writeAdapter();
+        }
+    }
+    onWifiEnabledChanged: if (wifiEnabled) endAirplane()
+    onBtEnabledChanged: if (btEnabled) endAirplane()
+    // After loading a saved "on": drop it if a radio is on by now. Delayed
+    // so NetworkManager and BlueZ have reported their real state.
+    Timer {
+        id: reconcile
+
+        interval: 3000
+        onTriggered: if (root.wifiEnabled || root.btEnabled) root.endAirplane()
+    }
+
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/atoll"
+
+    FileView {
+        id: stateFile
+
+        path: root.stateDir + "/airplane.json"
+        printErrors: false
+        onLoaded: if (state.airplane) reconcile.start()
+
+        JsonAdapter {
+            id: state
+
+            property bool airplane: false
+            property bool wifiBefore: true
+            property bool btBefore: true
+        }
+    }
+    // FileView doesn't create directories.
+    Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", stateDir])
 
     // Scan only while someone is looking at the list.
     function setScanning(on: bool) {
