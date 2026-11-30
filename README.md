@@ -5,6 +5,11 @@ islands around the display notch, plus a control center, notifications, media
 controls, an OSD and an optional system-metrics panel. Packaged as a Nix flake
 with Home Manager and NixOS modules.
 
+![Atoll on a MacBook Pro: the bar's islands on either side of the display notch](docs/screenshots/notch-photo.jpeg)
+
+The bar itself, as the screen draws it (the gap in the middle is where the
+notch sits):
+
 ![The bar on a notched MacBook display](docs/screenshots/bar.png)
 
 It was built on an Apple Silicon MacBook running Asahi Linux and Hyprland,
