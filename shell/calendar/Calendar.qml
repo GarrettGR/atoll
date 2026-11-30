@@ -34,6 +34,23 @@ ColumnLayout {
         const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
         return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
     }
+    // The label for a calendar row. Qt's WeekNumberColumn gives the ISO week
+    // of the row's first day, but with Sunday-first weeks that Sunday still
+    // belongs to the previous ISO week, so every row read one behind the
+    // other six days (and the header's "Week N"). Label each row by its
+    // Monday's week instead: the week most of the row is in, whatever the
+    // locale's first day.
+    function rowWeek(qtWeek: int): int {
+        // ISO year of Qt's week: around New Year a row's week can belong to
+        // the neighbouring year.
+        const y = qtWeek >= 52 && root.month === 0 ? root.year - 1 : qtWeek === 1 && root.month === 11 ? root.year + 1 : root.year;
+        const jan4 = new Date(y, 0, 4);
+        const monday = new Date(y, 0, 4 - (jan4.getDay() + 6) % 7 + (qtWeek - 1) * 7);
+        // Row's first day within that ISO week (Mon..Sun), then its Monday.
+        const first = monthGrid.locale.firstDayOfWeek;
+        const rowStart = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + (first + 6) % 7);
+        return isoWeek(new Date(rowStart.getFullYear(), rowStart.getMonth(), rowStart.getDate() + (8 - first) % 7));
+    }
     function dayOfYear(date: date): int {
         return Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - new Date(date.getFullYear(), 0, 1)) / 86400000) + 1;
     }
@@ -192,7 +209,7 @@ ColumnLayout {
                     delegate: StyledText {
                         required property int weekNumber
 
-                        text: weekNumber
+                        text: root.rowWeek(weekNumber)
                         elide: Text.ElideNone
                         horizontalAlignment: Text.AlignHCenter
                         font.pixelSize: Config.font.small - 1
