@@ -21,9 +21,20 @@ Rectangle {
     // Full width and what compacting saves. Not the animated widths, so the
     // bar can decide when to compact without feeding back into it.
     readonly property real powerWidth: hasPower ? wattsReveal.fullSize : 0
-    readonly property real fullWidth: ring.implicitWidth + powerWidth + 16
+    // Side padding: just the ring gets the same tight 4 px as the media
+    // chip's ring; with the power reading, the roomier 8 px of a text chip.
+    readonly property bool ringOnly: compact || !hasPower
+    readonly property real fullWidth: ring.implicitWidth + powerWidth + (hasPower ? 16 : 8)
+    // What compacting saves: the reading, and the padding down to 4 px.
+    readonly property real compactSaving: fullWidth - (ring.implicitWidth + 8)
 
-    implicitWidth: row.implicitWidth + 16
+    implicitWidth: row.implicitWidth + (ringOnly ? 8 : 16)
+
+    Behavior on implicitWidth {
+        Anim {
+            easing.bezierCurve: Config.anim.emphasized
+        }
+    }
     // As tall as the media chip's ring, so the open highlight goes around
     // the CPU ring instead of cutting through it (the bar row is shorter).
     implicitHeight: Config.icon.large

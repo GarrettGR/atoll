@@ -31,8 +31,8 @@ and the compositor-specific parts (layer rules, a keybind) are optional.
   - Clock, opening a calendar.
 - **Compacts instead of overflowing.** As the tray fills up, the right island
   gives way in steps: the brightness ring goes, the title shortens, the media
-  chip shrinks to its ring, the date and the power reading drop out, and only
-  then does the media chip hide.
+  chip shrinks to its ring, and the date and the power reading drop out.
+  Nothing is hidden outright.
 - **Drop-downs:**
   - Control center: session actions, battery, Wi-Fi / Ethernet / Bluetooth /
     VPN cards, airplane mode, do-not-disturb, caffeine, volume / mic /
@@ -109,9 +109,8 @@ order:
 3. **The media chip shrinks to just its ring.** The whole chip then opens the
    media drop-down (rather than play/pause), so it stays reachable.
 4. **The clock drops the date** and shows just the time.
-5. **The metrics chip drops its power reading** and shows just the CPU ring.
-6. **The media chip hides.** The room it frees goes back to the others, so the
-   power reading can return.
+5. **The metrics chip drops its power reading** and shows just the CPU ring,
+   as tightly padded as the media chip's ring.
 
 Each step happens only if the ones before it don't free enough room, and each
 reverses as room comes back. The decisions use each item's full width, not
@@ -126,7 +125,7 @@ still run past the screen edge.
 |---|---|---|
 | Window title | The focused window's icon and title | No focused window |
 | Tray | Its items (minus `trayHidden`) | No items: the island disappears and the right island can extend to the notch |
-| Media chip | A player with a track: progress ring, play/pause glyph, short title (bracketed "(Official Video)"-style noise removed) | No player, or no space (above) |
+| Media chip | A player with a track: progress ring, play/pause glyph, short title (bracketed "(Official Video)"-style noise removed) | No player |
 | Metrics chip | CPU ring, and system power where the SMC sensor exists | No Prometheus configured |
 | Network | The connection carrying traffic (lowest-metric default route), Ethernet or Wi-Fi with signal strength; Wi-Fi off (red, slashed). The tooltip lists the others connected | Airplane mode, or no Wi-Fi hardware and no wired link |
 | VPN | Connected, or connecting (pulses, e.g. while an SSO login is open) | Disconnected |

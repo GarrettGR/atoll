@@ -92,8 +92,8 @@ PanelWindow {
         // Running out of room, things give way in this order: the
         // brightness ring (shown only with room to spare) goes; the media
         // title elides, then hides (leaving the ring); the clock drops its
-        // date; the metrics chip drops its power reading; and only then
-        // does the media chip hide. Compacting is preferred to hiding.
+        // date; and the metrics chip drops its power reading. The media
+        // chip itself never hides: compacting is preferred to hiding.
         //
         // Decided from full, non-animated widths (each chip reports its
         // own and what compacting saves), so a decision can't change the
@@ -103,13 +103,14 @@ PanelWindow {
         // How far everything at full size, with the media chip as just its
         // ring, overshoots the room there is.
         readonly property real shortfall: Math.max(0, fullWidth + mediaMinimum - maxWidth)
-        readonly property real powerSaving: Metrics.enabled ? metrics.powerWidth : 0
-        readonly property bool showMedia: media.active && shortfall <= clock.dateWidth + powerSaving
-        // Once the media chip is gone, the room it took goes back to the
-        // others, so compact against what's left without it.
-        readonly property real need: showMedia ? shortfall : Math.max(0, fullWidth - maxWidth)
-        readonly property bool compactClock: need > 0
-        readonly property bool compactMetrics: need > clock.dateWidth
+        readonly property bool compactClock: shortfall > 0
+        readonly property bool compactMetrics: shortfall > clock.dateWidth
+        // Room left for the media title once the others are as compact as
+        // they'll get. Too little to show any of it: the chip is just its
+        // ring, and takes no more than that, so the spare room sits outside
+        // the island instead of as a gap beside the ring.
+        readonly property real othersWidth: fullWidth - (compactClock ? clock.dateWidth : 0) - (compactMetrics && Metrics.enabled ? metrics.compactSaving : 0)
+        readonly property bool mediaRingOnly: maxWidth - othersWidth - mediaMinimum < 32 + Config.gap.small
         // Only when everything else fits at full size, title included.
         readonly property bool showBrightness: fullWidth + (media.active ? media.implicitWidth + Config.gap.medium : 0) + status.brightnessWidth <= maxWidth
         // Its chips (and their open highlights) are as tall as their rings,
@@ -130,11 +131,13 @@ PanelWindow {
         // Takes whatever room is left: the layout narrows it down to just
         // the ring (the title elides on the way).
         Reveal {
-            shown: right.showMedia
+            shown: media.active
             trailing: Config.gap.medium
             squeeze: true
             Layout.fillWidth: true
             Layout.minimumWidth: shown ? media.minimumWidth + trailing : 0
+            Layout.preferredWidth: shown && right.mediaRingOnly ? media.minimumWidth + trailing : -1
+            Layout.maximumWidth: shown && right.mediaRingOnly ? media.minimumWidth + trailing : Number.POSITIVE_INFINITY
             Layout.fillHeight: true
 
             MediaChip {
