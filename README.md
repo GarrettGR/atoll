@@ -41,6 +41,72 @@ and the compositor-specific parts (layer rules, a keybind) are optional.
   from a seed color (your Stylix accent by default) or live from the
   wallpaper.
 
+## Bar behavior
+
+### When space runs short
+
+The left island (workspaces, window title) sits left of the notch. The tray
+island sits just right of it, and the right island fills the space from there
+to the screen edge. The window title cuts off rather than reaching the notch.
+The right island never grows over the tray. Instead, it gives way in this
+order:
+
+1. **The brightness ring goes.** It is a nice-to-have: shown only when every
+   other item fits at full size, including the whole media title.
+2. **The media title cuts off.** It is at most 250px wide even with room to
+   spare. Hover a cut-off title to scroll it, looping at a constant speed.
+3. **The media chip shrinks to just its ring.** The whole chip then opens the
+   media drop-down (rather than play/pause), so it stays reachable.
+4. **The clock drops the date** and shows just the time.
+5. **The metrics chip drops its power reading** and shows just the CPU ring.
+6. **The media chip hides.** The room it frees goes back to the others, so the
+   power reading can return.
+
+Each step happens only if the ones before it don't free enough room, and each
+reverses as room comes back. The decisions use each item's full width, not
+its width mid-animation, so a step can't flicker on and off while things
+slide. The date and power reading are still in their chips' tooltips when
+hidden. With a very full tray, an island already at its most compact can
+still run past the screen edge.
+
+### What shows when
+
+| Item | Shows | Hides |
+|---|---|---|
+| Window title | The focused window's icon and title | No focused window |
+| Tray | Its items (minus `trayHidden`) | No items: the island disappears and the right island can extend to the notch |
+| Media chip | A player with a track: progress ring, play/pause glyph, short title (bracketed "(Official Video)"-style noise removed) | No player, or no space (above) |
+| Metrics chip | CPU ring, and system power where the SMC sensor exists | No Prometheus configured |
+| Network | Wired; Wi-Fi with signal strength; Wi-Fi off (red, slashed) | Airplane mode, or no Wi-Fi hardware and no wired link |
+| VPN | Connected, or connecting (pulses, e.g. while an SSO login is open) | Disconnected |
+| Bluetooth | On; a device connected; off (red, slashed) | Airplane mode, or no adapter |
+| Airplane / do-not-disturb / caffeine | While on | Off |
+| Brightness ring | A display backlight, and room to spare | Otherwise |
+| Volume ring | Always; muted is red with a slashed icon | — |
+| Battery ring | Percentage inside the ring (a bolt while charging, "!" at 15% or below) | No laptop battery |
+| Clock | Time, and the date when there's room | — |
+
+Colors follow one scheme throughout:
+- **Primary:** connected, active, or the ring's normal fill.
+- **Red (error):** off, muted, battery at 15% or below, CPU above 85%, and an
+  urgent workspace (error container).
+- **Tertiary:** charging, and the mode icons.
+
+### Mouse
+
+| Item | Click | Middle-click | Scroll | Hover |
+|---|---|---|---|---|
+| Workspace pill | Switch to it | — | Cycle workspaces | Name and number |
+| Tray item | Activate (menu if it only has a menu); right-click for its menu | Secondary action | Passed to the item | Its tooltip |
+| Media chip | Open the media drop-down; the ring plays/pauses (unless the chip is ring-only) | Play / pause | Down: next track, up: previous | Track, artist, app; scrolls a cut-off title |
+| Metrics chip | Open the metrics drop-down | Open Grafana (when configured) | — | CPU and power; refreshes every 2s instead of 5s while hovered |
+| Status cluster | Open the control center | — | Over the volume or brightness ring: adjust it (elsewhere: nothing) | Network, VPN, Bluetooth, modes, levels, battery time left |
+| Clock | Open the calendar | — | — | Full date |
+
+Clicking outside a drop-down, or pressing Esc, closes it. In the media
+drop-down, the "open" button brings the player forward: the app shows what's
+playing, and its window is focused, switching to its workspace.
+
 ## Requirements
 
 - Quickshell **0.3.2 or newer** (checked at evaluation time).
