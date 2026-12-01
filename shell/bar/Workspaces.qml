@@ -182,8 +182,20 @@ Item {
             s += repeater.itemAt(k)?.rawWidth ?? 0;
         return s;
     }
+    // Bumped once the repeater has settled after a pill is added, removed or
+    // moved. A pill's index changes *before* the repeater's item list does,
+    // so the sum it takes at that moment can include a pill that's going or
+    // miss one that's arriving; and if the total comes out the same, nothing
+    // re-evaluates it. Pills then sat a slot off (overlapping a neighbour,
+    // with a gap at the end) after a temporary workspace came and went.
+    // Widths animating still update positions immediately via `total`.
+    property int layoutRev: 0
+    function relayout() {
+        Qt.callLater(() => root.layoutRev++);
+    }
     readonly property real total: {
         repeater.count; // re-evaluate when pills are added / removed
+        layoutRev;
         return startOf(repeater.count);
     }
 
@@ -213,6 +225,8 @@ Item {
         id: repeater
 
         model: pills
+        onItemAdded: root.relayout()
+        onItemRemoved: root.relayout()
 
         delegate: Item {
             id: slot
@@ -234,8 +248,10 @@ Item {
 
             readonly property real rawX: {
                 root.total; // re-evaluate as earlier pills change width
+                root.layoutRev; // and once the repeater has settled
                 return root.startOf(index);
             }
+            onIndexChanged: root.relayout()
             x: Math.round(rawX)
             width: Math.round(rawX + rawWidth) - x
             height: root.size
