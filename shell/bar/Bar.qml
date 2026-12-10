@@ -14,7 +14,8 @@ import qs.services
 //   ( workspaces · app ……… )  ▀▀ notch ▀▀ ( tray )   ( media · metrics · status · clock )
 //
 // A single surface keeps exactly one exclusive zone per output and lets the
-// islands be laid out relative to the notch.
+// islands be laid out relative to the notch. Without a notch the tray island
+// is centred instead, and the islands either side stop short of it.
 PanelWindow {
     id: bar
 
@@ -26,6 +27,10 @@ PanelWindow {
     // screens without one.
     readonly property real notchLeft: (width - (notch?.width ?? 0)) / 2
     readonly property real notchRight: (width + (notch?.width ?? 0)) / 2
+    // How far right the left island may reach: the notch (same gap to it as
+    // to the screen edge); without one, the centred tray, or with no tray
+    // the centre line.
+    readonly property real leftLimit: notch ? notchLeft - Config.gap.edge : trayIsland.visible ? trayIsland.x - Config.gap.notch : width / 2 - Config.gap.edge
 
     anchors {
         top: true
@@ -43,15 +48,15 @@ PanelWindow {
         enabled: UiState.caffeine && bar.screen === Config.primaryScreen
     }
 
-    // Left of the notch.
+    // Left of the notch (or the centred tray).
     Island {
         id: left
 
         anchors.left: parent.left
         anchors.leftMargin: Config.gap.edge
-        // Grows with its content up to the notch, keeping the same gap to
-        // the notch as to the screen edge; past that the title elides.
-        width: Math.min(implicitWidth, bar.notchLeft - Config.gap.edge * 2)
+        // Grows with its content up to `leftLimit`; past that the title
+        // elides.
+        width: Math.max(0, Math.min(implicitWidth, bar.leftLimit - Config.gap.edge))
 
         Workspaces {
             size: left.height - left.pad * 2
@@ -72,11 +77,11 @@ PanelWindow {
         }
     }
 
-    // Immediately right of the notch.
+    // Immediately right of the notch; centred on screens without one.
     Island {
         id: trayIsland
 
-        x: bar.notchRight + Config.gap.notch
+        x: bar.notch ? bar.notchRight + Config.gap.notch : Math.round((bar.width - width) / 2)
         visible: tray.count > 0
 
         Tray {

@@ -19,7 +19,8 @@ and the compositor-specific parts (layer rules, a keybind) are optional.
 ## Features
 
 - **Notch-aware bar.** On a notched output the bar fills the strip beside the
-  notch and keeps its islands clear of it; other outputs get a regular bar.
+  notch and keeps its islands clear of it; other outputs get a regular bar
+  with the tray centred.
   - Workspaces (ext-workspace, so compositor-agnostic, ordered by Hyprland's
     ids under Hyprland), with icons for named workspaces.
   - Active window title, and the system tray beside the notch.
