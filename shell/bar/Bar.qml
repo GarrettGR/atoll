@@ -55,6 +55,7 @@ PanelWindow {
 
         Workspaces {
             size: left.height - left.pad * 2
+            screen: bar.screen
         }
         // Animates its width when the title changes (e.g. on a workspace
         // switch) so the island resizes smoothly; `squeeze` lets the title

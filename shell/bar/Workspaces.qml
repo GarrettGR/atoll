@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Hyprland
 import Quickshell.WindowManager
 import qs
@@ -10,6 +11,11 @@ import qs.components
 // Workspace pills via ext-workspace-v1 (Quickshell.WindowManager), so
 // switching and state are compositor-agnostic. The active pill stretches and
 // fills with primary. Click to switch; scroll to cycle.
+//
+// Multiple screens: every bar lists every workspace, but "active" means
+// shown on *this* bar's screen. ext-workspace marks the visible workspace of
+// each output active, so with two screens two are active at once; the one
+// on another screen gets a quieter tint instead.
 //
 // Order: Hyprland's ext-workspace sends no ids or coordinates (only names,
 // in creation order), so pills are sorted by Hyprland's own workspace id
@@ -37,6 +43,8 @@ Item {
     // own height feeds back into implicitWidth and collapses the pills once
     // the island has a fixed width.
     required property real size
+    // The bar's screen; null treats every workspace as being on this one.
+    property ShellScreen screen: null
     readonly property real gap: Config.gap.small
     // How much wider the active pill is than the others.
     readonly property real extra: Math.round(size * 0.9)
@@ -123,13 +131,22 @@ Item {
             }
     }
 
+    // Whether a workspace is on this bar's screen. Workspaces the compositor
+    // puts in no group (no projection) count as on every screen.
+    function onScreen(w): bool {
+        const screens = w?.projection?.screens;
+        if (!screen || !screens)
+            return true;
+        return screens.some(s => s.name === screen.name);
+    }
+
     // --- Active-pill transition -------------------------------------------
 
     // The active workspace's name; only ever moves to another workspace (a
     // moment with none active, between protocol events, is ignored).
     readonly property string currentActive: {
         for (const w of WindowManager.windowsets)
-            if (w.active && w.shouldDisplay)
+            if (w.active && w.shouldDisplay && onScreen(w))
                 return w.name;
         return "";
     }
@@ -214,7 +231,7 @@ Item {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: event => {
             const sets = root.wanted.split("\n").map(n => root.byName[n]);
-            const i = sets.findIndex(w => w?.active);
+            const i = sets.findIndex(w => w?.active && root.onScreen(w));
             const next = sets[i + (event.angleDelta.y < 0 ? 1 : -1)];
             if (next?.canActivate)
                 next.activate();
@@ -238,6 +255,9 @@ Item {
             // Gone (null) once a leaving pill's workspace is destroyed.
             readonly property Windowset ws: root.byName[key] ?? null
             readonly property bool active: key === root.toKey
+            // Shown on another screen right now.
+            readonly property bool elsewhere: !active && (ws?.active ?? false) && !root.onScreen(ws)
+            readonly property string elsewhereOn: elsewhere ? ws.projection.screens.map(s => s.name).join(", ") : ""
             readonly property string iconName: Config.workspaceIcons[key] ?? ""
             readonly property string label: /^-?\d+$/.test(key) ? key : String(root.hyprIds[key] ?? ws?.coordinates[0] ?? key)
 
@@ -294,7 +314,7 @@ Item {
                 width: Math.max(0, slot.width - Math.round(root.gap * slot.presence))
                 height: root.size
                 radius: height / 2
-                color: slot.active ? Colors.m3primary : slot.ws?.urgent ? Colors.m3errorContainer : Colors.layerHighest
+                color: slot.active ? Colors.m3primary : slot.ws?.urgent ? Colors.m3errorContainer : slot.elsewhere ? Colors.m3secondaryContainer : Colors.layerHighest
 
                 Behavior on color {
                     CAnim {}
@@ -309,7 +329,7 @@ Item {
                     text: slot.iconName
                     size: Math.round(pill.height * 0.62)
                     fill: slot.active ? 1 : 0
-                    color: slot.active ? Colors.m3onPrimary : Colors.m3onSurfaceVariant
+                    color: slot.active ? Colors.m3onPrimary : slot.elsewhere ? Colors.m3onSecondaryContainer : Colors.m3onSurfaceVariant
                 }
                 StyledText {
                     x: Math.round((pill.width - width) / 2)
@@ -319,14 +339,16 @@ Item {
                     text: slot.label
                     font.pixelSize: Math.round(pill.height * 0.52)
                     font.weight: slot.active ? Font.DemiBold : Font.Normal
-                    color: slot.active ? Colors.m3onPrimary : Colors.m3onSurfaceVariant
+                    color: slot.active ? Colors.m3onPrimary : slot.elsewhere ? Colors.m3onSecondaryContainer : Colors.m3onSurfaceVariant
                 }
 
                 StateLayer {
                     color: slot.active ? Colors.m3onPrimary : Colors.m3onSurface
                     tooltip: {
                         const label = /^-?\d+$/.test(slot.key) ? "Workspace " + slot.key : slot.key.charAt(0).toUpperCase() + slot.key.slice(1) + (slot.label !== slot.key ? ` (workspace ${slot.label})` : "");
-                        return slot.active ? label + "  ·  current" : label + "\nClick to switch · scroll to cycle";
+                        if (slot.active)
+                            return label + "  ·  current";
+                        return label + (slot.elsewhere ? "  ·  on " + slot.elsewhereOn : "") + "\nClick to switch · scroll to cycle";
                     }
                     onClicked: if (slot.ws?.canActivate) slot.ws.activate()
                 }
