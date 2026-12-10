@@ -51,10 +51,28 @@ Item {
         clip: true
     }
 
-    onItemChanged: if (item) {
+    // Bound once the Reveal (and with it a child declared inline) is fully
+    // created. `item` is assigned mid-creation, before the child's own
+    // bindings have run, so binding its width straight away read an
+    // implicitWidth that was still being worked out; it changed during the
+    // read and Qt reported a binding loop at startup.
+    property bool completed: false
+    Component.onCompleted: {
+        completed = true;
+        bindItem();
+    }
+    onItemChanged: {
+        if (item)
+            item.parent = clipper;
+        if (completed)
+            bindItem();
+    }
+
+    function bindItem() {
+        if (!item)
+            return;
         const it = item;
         const o = clipper.overflow;
-        it.parent = clipper;
         it.x = Qt.binding(() => root.vertical ? o : root.leading);
         it.y = Qt.binding(() => root.vertical ? root.leading : o + (root.height - it.height) / 2);
         it.width = Qt.binding(() => root.vertical ? root.width : root.squeeze ? Math.max(0, Math.min(it.implicitWidth, root.width - root.leading - root.trailing)) : it.implicitWidth);
