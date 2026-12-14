@@ -11,7 +11,7 @@ import qs.services
 // One full-width layer surface per screen. It reserves the strip and draws
 // three islands on a transparent background:
 //
-//   ( workspaces · app ……… )  ▀▀ notch ▀▀ ( tray )   ( media · metrics · status · clock )
+//   ( launcher · workspaces · app ……… )  ▀▀ notch ▀▀ ( tray )   ( media · metrics · status · clock )
 //
 // A single surface keeps exactly one exclusive zone per output and lets the
 // islands be laid out relative to the notch. Without a notch the tray island
@@ -58,6 +58,10 @@ PanelWindow {
         // elides.
         width: Math.max(0, Math.min(implicitWidth, bar.leftLimit - Config.gap.edge))
 
+        LauncherButton {
+            visible: Config.hasLauncher
+            size: left.height - left.pad * 2
+        }
         Workspaces {
             size: left.height - left.pad * 2
             screen: bar.screen

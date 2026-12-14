@@ -124,6 +124,7 @@ still run past the screen edge.
 
 | Item | Shows | Hides |
 |---|---|---|
+| Launcher button | `launcher` is set | Otherwise |
 | Window title | The focused window's icon and title | No focused window |
 | Tray | Its items (minus `trayHidden`) | No items: the island disappears and the right island can extend to the notch |
 | Media chip | A player with a track: progress ring, play/pause glyph, short title (bracketed "(Official Video)"-style noise removed) | No player |
@@ -147,6 +148,7 @@ Colors follow one scheme throughout:
 
 | Item | Click | Middle-click | Scroll | Hover |
 |---|---|---|---|---|
+| Launcher button | Run `launcher` | — | — | "Applications" |
 | Workspace pill | Switch to it | — | Cycle workspaces | Name and number |
 | Tray item | Activate (menu if it only has a menu); right-click for its menu | Secondary action | Passed to the item | Its tooltip |
 | Media chip | Open the media drop-down; the ring plays/pauses (unless the chip is ring-only) | Play / pause | Down: next track, up: previous | Track, artist, app; scrolls a cut-off title |
@@ -216,6 +218,8 @@ All options live under `programs.atoll` in Home Manager; see
 |---|---|---|
 | `package` | this flake's Quickshell | Quickshell to run it with |
 | `notches.<output>.{width,height}` | `{}` | Notch cutouts, in logical pixels |
+| `primaryOutputs` | `[]` | Preferred outputs (connector, model or serial) for notifications and the OSD; first connected wins, then the notched output, then the first |
+| `launcher` | `null` | App launcher command; adds a launcher button to the bar |
 | `workspaceIcons` | `{}` | Material Symbols names for named workspaces |
 | `trayHidden` | `[]` | Tray item ids to hide |
 | `session.{lock,logout,suspend,reboot,poweroff}` | loginctl / systemctl | Power-menu commands |

@@ -20,6 +20,7 @@ Singleton {
     readonly property var notches: json.notches
     readonly property var workspaceIcons: json.workspaceIcons
     readonly property var commands: json.commands
+    readonly property bool hasLauncher: (commands.launcher ?? []).length > 0
     readonly property string colorsPath: json.colorsPath
     readonly property var trayHidden: json.trayHidden
     // Background opacity of floating surfaces (popouts, toasts, OSD,
@@ -72,8 +73,26 @@ Singleton {
     }
 
     // The screen that hosts single-instance surfaces (OSD, notification
-    // popups): the notched panel if there is one, else the first screen.
-    readonly property ShellScreen primaryScreen: Quickshell.screens.find(s => notches[s.name]) ?? Quickshell.screens[0] ?? null
+    // popups, the Bluetooth pairing prompt). In order: the first entry of
+    // `primaryOutputs` that's connected, the notched panel, the first
+    // screen. Re-evaluated on hotplug, so unplugging the preferred monitor
+    // falls back to the next one and plugging it back in moves them back.
+    readonly property ShellScreen primaryScreen: {
+        const screens = Quickshell.screens;
+        for (const want of json.primaryOutputs) {
+            const match = screens.find(s => matchesOutput(s, want));
+            if (match)
+                return match;
+        }
+        return screens.find(s => notches[s.name]) ?? screens[0] ?? null;
+    }
+
+    // An entry of `primaryOutputs` names a screen by connector ("DP-1"),
+    // model ("SAMSUNG") or serial number. The model and serial don't change
+    // when the monitor moves to another port; the connector name can.
+    function matchesOutput(screen: ShellScreen, want: string): bool {
+        return want !== "" && (screen.name === want || screen.model === want || screen.serialNumber === want);
+    }
 
     function notchFor(screenName: string): var {
         return root.notches[screenName] ?? null;
@@ -94,6 +113,7 @@ Singleton {
             property int barHeight: 34
             property bool use24Hour: true
             property var notches: ({})
+            property var primaryOutputs: []
             property var workspaceIcons: ({})
             // Nix points this at the build-time palette ("stylix" source) or
             // the matugen output in the cache ("wallpaper" source).
@@ -106,6 +126,7 @@ Singleton {
             property string grafanaUrl: ""
             property var cpuClusters: []
             property var commands: ({
+                    launcher: [],
                     audioMixer: ["pavucontrol"],
                     networkEditor: ["nm-connection-editor"],
                     nmcli: "nmcli",

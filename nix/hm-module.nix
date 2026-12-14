@@ -63,7 +63,7 @@ self: {
     fontIcon = "Material Symbols Rounded";
     barHeight = 34;
     use24Hour = cfg.clock.use24Hour;
-    inherit (cfg) notches trayHidden workspaceIcons;
+    inherit (cfg) notches primaryOutputs trayHidden workspaceIcons;
     colorsPath =
       if pal.source == "seed"
       then "${seedPalette}"
@@ -79,6 +79,7 @@ self: {
     commands =
       cfg.session
       // {
+        inherit (cfg) launcher;
         audioMixer = [(lib.getExe' pkgs.lxqt.pavucontrol-qt "pavucontrol-qt")];
         networkEditor = [(lib.getExe' pkgs.networkmanagerapplet "nm-connection-editor")];
         nmcli = lib.getExe' pkgs.networkmanager "nmcli";
@@ -157,6 +158,31 @@ in {
         fills the strip beside the notch and keeps its islands clear of the
         middle `width` pixels; that output also hosts the OSD and
         notification popups.
+      '';
+    };
+
+    primaryOutputs = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      example = ["SAMSUNG" "DP-1"];
+      description = ''
+        Where the single-instance surfaces go (notification popups, the OSD,
+        the Bluetooth pairing prompt), in order of preference. Each entry is
+        an output's connector name (`DP-1`), model or serial number, as
+        `hyprctl monitors` shows them; model and serial survive the monitor
+        moving to another port. The first connected match wins. With none
+        connected, the notched output from `notches` is used, else the first
+        output. The bar itself shows on every output either way.
+      '';
+    };
+
+    launcher = lib.mkOption {
+      type = lib.types.nullOr command;
+      default = null;
+      example = ["wofi" "--show" "drun"];
+      description = ''
+        App launcher command. When set, the bar shows a launcher button at
+        its left end that runs it. Null leaves the button out.
       '';
     };
 
