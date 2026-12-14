@@ -116,7 +116,7 @@ PanelWindow {
         // ring, and takes no more than that, so the spare room sits outside
         // the island instead of as a gap beside the ring.
         readonly property real othersWidth: fullWidth - (compactClock ? clock.dateWidth : 0) - (compactMetrics && Metrics.enabled ? metrics.compactSaving : 0)
-        readonly property bool mediaRingOnly: maxWidth - othersWidth - mediaMinimum < 32 + Config.gap.small
+        readonly property bool mediaRingOnly: maxWidth - othersWidth - mediaMinimum < media.titleMinimum + Config.gap.small
         // Only when everything else fits at full size, title included.
         readonly property bool showBrightness: fullWidth + (media.active ? media.implicitWidth + Config.gap.medium : 0) + status.brightnessWidth <= maxWidth
         // Its chips (and their open highlights) are as tall as their rings,

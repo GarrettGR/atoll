@@ -25,7 +25,10 @@ Rectangle {
     // Narrowest the chip gets: just the ring.
     readonly property real minimumWidth: ring.size + 8
     // Squeezed down to the ring: too narrow to read any of the title.
-    readonly property bool collapsed: titleBox.width < 32
+    // Least room worth showing the title in: 32 px, or the whole title if
+    // it's shorter than that (a four-letter title is ~30 px and fits).
+    readonly property real titleMinimum: Math.min(32, Math.floor(title.implicitWidth))
+    readonly property bool collapsed: titleBox.width < titleMinimum
 
     implicitWidth: row.implicitWidth + 4 + 12
     implicitHeight: ring.size
