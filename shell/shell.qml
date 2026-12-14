@@ -26,14 +26,15 @@ ShellRoot {
                 screen: perScreen.modelData
                 screenName: perScreen.modelData.name
             }
+            Osd {
+                screen: perScreen.modelData
+                screenName: perScreen.modelData.name
+            }
         }
     }
 
     // Single-instance surfaces live on the primary (notched) screen.
     NotificationPopups {
-        screen: Config.primaryScreen
-    }
-    Osd {
         screen: Config.primaryScreen
     }
     PairingPrompt {

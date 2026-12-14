@@ -132,6 +132,8 @@ Singleton {
                     nmcli: "nmcli",
                     ip: "ip",
                     brightnessctl: "brightnessctl",
+                    // lumen CLI, for per-output brightness; "" without it.
+                    lumen: "",
                     lock: ["loginctl", "lock-session"],
                     logout: ["uwsm", "stop"],
                     suspend: ["systemctl", "suspend"],

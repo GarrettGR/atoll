@@ -9,19 +9,28 @@ import qs.services
 // Volume/brightness OSD that drops out from under the notch. It reacts to
 // the underlying state changing from anywhere (media keys, wpctl, other
 // apps), so keybinds don't need to know the shell exists. Click-through.
+//
+// One per screen: screen brightness shows on the screen it changed on
+// (per-output with lumen; see services/Brightness), volume and keyboard
+// backlight on the primary screen.
 PanelWindow {
     id: win
+
+    required property string screenName
+    readonly property bool primary: Config.primaryScreen?.name === screenName
 
     property string kind: "volume" // "volume" | "brightness" | "keyboard"
     property bool shown: false
     property bool armed: false // ignore the initial values loading at startup
 
-    readonly property real value: kind === "volume" ? (Audio.muted ? 0 : Audio.volume) : kind === "brightness" ? Brightness.screen.level : Brightness.keyboard.level
+    readonly property real value: kind === "volume" ? (Audio.muted ? 0 : Audio.volume) : kind === "brightness" ? screenBrightness.level : Brightness.keyboard.level
     readonly property string icon: kind === "volume" ? Audio.icon : kind === "brightness" ? "brightness_6" : "keyboard"
 
     function show(k: string) {
         // The control center already shows these as sliders.
-        if (!armed || UiState.controlCenterOpen)
+        if (!armed || (UiState.controlCenterOpen && UiState.panelScreen === screenName))
+            return;
+        if (k !== "brightness" && !primary)
             return;
         kind = k;
         shown = true;
@@ -61,11 +70,26 @@ PanelWindow {
             win.show("volume");
         }
     }
+    ScreenBrightness {
+        id: screenBrightness
+
+        screenName: win.screenName
+    }
     Connections {
         target: Brightness.screen
 
+        // Without lumen, the one backlight level shows on the primary screen.
         function onChanged() {
-            win.show("brightness");
+            if (!Brightness.lumenRunning && win.primary)
+                win.show("brightness");
+        }
+    }
+    Connections {
+        target: Brightness
+
+        function onOutputChanged(name: string) {
+            if (name === win.screenName)
+                win.show("brightness");
         }
     }
     Connections {

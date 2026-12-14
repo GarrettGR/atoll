@@ -26,7 +26,7 @@ Rectangle {
     // feed back into the decision). Both terms animate together, so this
     // stays exact mid-slide.
     readonly property real baseWidth: implicitWidth - brightnessReveal.implicitWidth
-    readonly property real brightnessWidth: Brightness.screen.available ? brightnessReveal.fullSize : 0
+    readonly property real brightnessWidth: screenBrightness.available ? brightnessReveal.fullSize : 0
 
     readonly property var bt: Bluetooth.defaultAdapter
     readonly property bool btConnected: bt?.devices.values.some(d => d.connected) ?? false
@@ -34,6 +34,13 @@ Rectangle {
     readonly property bool hasBattery: battery.ready && battery.isLaptopBattery
     readonly property bool charging: battery.state === UPowerDeviceState.Charging || battery.state === UPowerDeviceState.FullyCharged || battery.state === UPowerDeviceState.PendingCharge
     readonly property bool open: UiState.panel === "controlCenter" && UiState.panelScreen === screenName
+
+    // This bar's own screen.
+    ScreenBrightness {
+        id: screenBrightness
+
+        screenName: root.screenName
+    }
 
     implicitWidth: row.implicitWidth + 16
     // Taller than the bar row, like the media chip, so the open highlight
@@ -137,13 +144,13 @@ Rectangle {
         Reveal {
             id: brightnessReveal
 
-            shown: root.showBrightness && Brightness.screen.available
+            shown: root.showBrightness && screenBrightness.available
             trailing: Config.gap.medium
 
             CircularProgress {
                 id: brightnessRing
 
-                value: Brightness.screen.level
+                value: screenBrightness.level
                 icon: "light_mode"
                 iconColor: Colors.m3onSurface
             }
@@ -192,8 +199,8 @@ Rectangle {
                 lines.push("Do not disturb is on");
             if (UiState.caffeine)
                 lines.push("Caffeine: staying awake");
-            if (Brightness.screen.available)
-                lines.push(`Brightness: ${Math.round(Brightness.screen.level * 100)}%`);
+            if (screenBrightness.available)
+                lines.push(`Brightness: ${Math.round(screenBrightness.level * 100)}%`);
             lines.push(Audio.muted ? "Volume: muted" : `Volume: ${Math.round(Audio.volume * 100)}%`);
             if (root.hasBattery)
                 lines.push(`Battery: ${Math.round(root.battery.percentage * 100)}%` + (root.charging ? ", charging" : root.battery.timeToEmpty > 0 ? `, ${Metrics.duration(root.battery.timeToEmpty)} left` : ""));
@@ -207,7 +214,7 @@ Rectangle {
             if (over(volumeRing))
                 Audio.setVolume(Audio.volume + step);
             else if (brightnessReveal.shown && over(brightnessRing))
-                Brightness.screen.set(Brightness.screen.level + step);
+                screenBrightness.set(screenBrightness.level + step);
         }
     }
 }

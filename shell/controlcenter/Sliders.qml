@@ -6,10 +6,17 @@ import qs.components
 import qs.services
 
 // Volume, mic and backlight sliders. The trailing buttons mute or open the
-// mixer; device sliders hide when the hardware doesn't exist.
+// mixer; device sliders hide when the hardware doesn't exist. Screen
+// brightness is the screen the control center is open on.
 ColumnLayout {
     Layout.fillWidth: true
     spacing: Config.gap.medium
+
+    ScreenBrightness {
+        id: screenBrightness
+
+        screenName: UiState.panelScreen
+    }
 
     RowLayout {
         Layout.fillWidth: true
@@ -71,13 +78,13 @@ ColumnLayout {
 
     StyledSlider {
         Layout.fillWidth: true
-        visible: Brightness.screen.available
+        visible: screenBrightness.available
         icon: "brightness_6"
-        tooltip: "Screen brightness %v"
-        value: Brightness.screen.level
+        tooltip: screenBrightness.software ? "Screen brightness %v (dimmed by the compositor)" : "Screen brightness %v"
+        value: screenBrightness.level
         activeColor: Colors.m3tertiary
         contentColor: Colors.m3onTertiary
-        onMoved: Brightness.screen.set(value)
+        onMoved: screenBrightness.set(value)
     }
 
     StyledSlider {

@@ -86,6 +86,9 @@ self: {
         # Default routes, to tell which connection carries traffic.
         ip = lib.getExe' pkgs.iproute2 "ip";
         brightnessctl = lib.getExe pkgs.brightnessctl;
+        # Per-output brightness, when lumen's Home Manager module is enabled
+        # (github:GarrettGR/lumen); see shell/services/Brightness.qml.
+        lumen = lib.optionalString (config.services.lumen.enable or false) (lib.getExe config.services.lumen.package);
         # BlueZ pairing agent the shell runs as a child (see bt-agent.py).
         btAgent = "${btAgent}";
       };
