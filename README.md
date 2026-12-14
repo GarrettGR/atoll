@@ -229,6 +229,8 @@ All options live under `programs.atoll` in Home Manager; see
 | `palette.wallpaperPath` | `null` | Wallpaper symlink to watch in `"wallpaper"` mode |
 | `metrics.enable` | Prometheus enabled on the host | Show the metrics chip and panel |
 | `metrics.prometheusUrl` / `metrics.grafanaUrl` | local ports | Data source, and the "open in Grafana" target |
+| `metrics.instance` | `null` | Filter every query to this `instance`, for a Prometheus holding several hosts |
+| `metrics.rateWindow` | `null` | Window for every `rate()`, for a Prometheus scraping less often than every second (e.g. `"1m"` for 15 s) |
 | `metrics.cpuClusters` | `{}` | Named CPU clusters (e.g. efficiency / performance cores) |
 | `clock.use24Hour` | `true` | 24-hour times; `false` for 12-hour |
 | `opacity.{bar,panels,layers}` | 0.66 / 0.66 / 0.6 | Surface translucency |

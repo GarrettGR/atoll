@@ -32,6 +32,11 @@ Singleton {
     readonly property real layerOpacity: json.layerOpacity
     // System metrics (services/Metrics.qml); empty URL disables them.
     readonly property string prometheusUrl: json.prometheusUrl
+    // For a Prometheus holding several hosts: the `instance` every query is
+    // limited to (empty: no filter), and the rate window to use instead of
+    // the built-in 10-30 s ones, which need samples every few seconds.
+    readonly property string prometheusInstance: json.prometheusInstance
+    readonly property string rateWindow: json.rateWindow
     readonly property string grafanaUrl: json.grafanaUrl
     readonly property var cpuClusters: json.cpuClusters
 
@@ -123,6 +128,8 @@ Singleton {
             property real barOpacity: 0.66
             property real layerOpacity: 0.6
             property string prometheusUrl: ""
+            property string prometheusInstance: ""
+            property string rateWindow: ""
             property string grafanaUrl: ""
             property var cpuClusters: []
             property var commands: ({

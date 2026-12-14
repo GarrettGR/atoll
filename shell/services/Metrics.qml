@@ -4,8 +4,11 @@ import QtQuick
 import Quickshell
 import qs
 
-// System metrics from the local Prometheus (node_exporter, the asahi-gpu
-// exporter for GPU, proc-cpu-exporter for per-process CPU), via its HTTP API. Using Prometheus rather than reading /proc
+// System metrics from Prometheus (node_exporter, the asahi-gpu exporter for
+// GPU, proc-cpu-exporter for per-process CPU), via its HTTP API: usually the
+// local one; a central one works too with `metrics.instance` and
+// `metrics.rateWindow` set (every query filtered to this host, rate windows
+// wide enough for its scrape interval). Using Prometheus rather than reading /proc
 // directly gets rates, history for sparklines, and the same expressions as
 // the Grafana dashboards for free.
 //
@@ -20,6 +23,8 @@ Singleton {
     id: root
 
     readonly property string url: Config.prometheusUrl ?? ""
+    readonly property string instance: Config.prometheusInstance ?? ""
+    readonly property string window: Config.rateWindow ?? ""
     readonly property bool enabled: url !== ""
     readonly property bool detailed: UiState.panel === "metrics"
     // Set while the bar chip is hovered: someone's reading the numbers.
@@ -67,6 +72,19 @@ Singleton {
         })
 
     // ---- Queries ----------------------------------------------------------
+    // The rate window: the configured one, else this query's built-in one.
+    function w(builtin: string): string {
+        return window !== "" ? window : builtin;
+    }
+    // Add instance="…" to every node_/asahi_/proc_ metric selector, bare or
+    // with matchers. Function names and label values never start with those
+    // prefixes, so nothing else is touched.
+    function scoped(expr: string): string {
+        if (instance === "")
+            return expr;
+        const m = `instance="${instance}"`;
+        return expr.replace(/\b((?:node|asahi|proc)_[A-Za-z0-9_]+)(\{([^}]*)\})?/g, (_, name, braces, inner) => `${name}{${inner ? m + "," + inner : m}}`);
+    }
     readonly property string smc: 'chip=~".*macsmc_hwmon"'
     readonly property string netDevs: 'device!~"lo|docker.*|br-.*|veth.*|virbr.*|tailscale.*|wg.*|tun.*"'
     readonly property string disks: 'device=~"nvme[0-9]+n[0-9]+|sd[a-z]+|vd[a-z]+|mmcblk[0-9]+"'
@@ -122,6 +140,7 @@ Singleton {
 
     // ---- HTTP -------------------------------------------------------------
     function get(path: string, params: var, cb: var) {
+        params.query = scoped(params.query);
         const qs = Object.keys(params).map(k => k + "=" + encodeURIComponent(params[k])).join("&");
         const xhr = new XMLHttpRequest();
         xhr.onreadystatechange = () => {
@@ -179,7 +198,7 @@ Singleton {
     }
 
     function pollLight() {
-        one(cpuExpr("10s"), v => root.cpu = v);
+        one(cpuExpr(w("10s")), v => root.cpu = v);
         one(powerExpr, v => root.sysPower = v);
         // Also for the control center's battery card: UPower only refreshes
         // the battery every 30 s.
@@ -193,7 +212,7 @@ Singleton {
         one("node_memory_MemTotal_bytes", v => root.memTotal = v);
         one("node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes", v => root.memUsed = v);
         one("node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes", v => root.swapUsed = v);
-        one(gpuExpr("10s"), v => root.gpu = v);
+        one(gpuExpr(w("10s")), v => root.gpu = v);
         one("asahi_gpu_avg_power_watts", v => root.gpuPower = v);
         // The exporter publishes the current P-state and a P-state → Hz
         // table; resolve the frequency here rather than in PromQL.
@@ -205,11 +224,11 @@ Singleton {
             one(`asahi_gpu_pstate_frequency_hertz{pstate="${Math.round(ps)}"}`, v => root.gpuFreq = v);
         });
         // Share of all CPUs, so it adds up toward the CPU card's total.
-        many(`topk(${topN}, sum by (process) (rate(proc_cpu_seconds_total[15s]))) / scalar(count(node_cpu_seconds_total{mode="idle"}))`, r => root.cpuTop = r.map(x => ({
+        many(`topk(${topN}, sum by (process) (rate(proc_cpu_seconds_total[${w("15s")}]))) / scalar(count(node_cpu_seconds_total{mode="idle"}))`, r => root.cpuTop = r.map(x => ({
                         process: x.metric.process ?? "?",
                         util: parseFloat(x.value[1])
                     })).filter(x => x.util > 0.001));
-        many(`topk(${topN}, sum by (process) (rate(asahi_gpu_client_engine_seconds_total[10s])) > 0.001)`, r => root.gpuTop = r.map(x => ({
+        many(`topk(${topN}, sum by (process) (rate(asahi_gpu_client_engine_seconds_total[${w("10s")}])) > 0.001)`, r => root.gpuTop = r.map(x => ({
                         process: x.metric.process ?? "?",
                         util: Math.min(1, parseFloat(x.value[1]))
                     })));
@@ -217,12 +236,12 @@ Singleton {
         one('max(node_hwmon_temp_celsius{chip=~"nvme.*"})', v => root.tempNvme = v);
         one('max(node_thermal_zone_temp{type=~".*battery.*"})', v => root.tempBattery = v);
         one("max(node_hwmon_fan_rpm)", v => root.fan = v);
-        one(netExpr("receive", "10s"), v => root.netRx = v);
-        one(netExpr("transmit", "10s"), v => root.netTx = v);
+        one(netExpr("receive", w("10s")), v => root.netRx = v);
+        one(netExpr("transmit", w("10s")), v => root.netTx = v);
         one('node_filesystem_size_bytes{mountpoint="/"}', v => root.diskTotal = v);
         one('node_filesystem_size_bytes{mountpoint="/"} - node_filesystem_avail_bytes{mountpoint="/"}', v => root.diskUsed = v);
-        one(`sum(rate(node_disk_read_bytes_total{${disks}}[10s]))`, v => root.diskRead = v);
-        one(`sum(rate(node_disk_written_bytes_total{${disks}}[10s]))`, v => root.diskWrite = v);
+        one(`sum(rate(node_disk_read_bytes_total{${disks}}[${w("10s")}]))`, v => root.diskRead = v);
+        one(`sum(rate(node_disk_written_bytes_total{${disks}}[${w("10s")}]))`, v => root.diskWrite = v);
         // Per-cluster CPU usage (e.g. Apple E/P cores) for the CPU card's
         // detail line, if the host defines clusters.
         const defs = Config.cpuClusters ?? [];
@@ -235,7 +254,7 @@ Singleton {
                         util: prev[i]?.util ?? NaN
                     }));
             defs.forEach((d, i) => {
-                one(cpuBusyExpr("10s", `,cpu=~"${d.cpus}"`), v => {
+                one(cpuBusyExpr(w("10s"), `,cpu=~"${d.cpus}"`), v => {
                     out[i].util = v;
                     root.clusters = out.slice();
                 });
@@ -243,12 +262,12 @@ Singleton {
         }
     }
     function pollHistory() {
-        series("cpu", cpuExpr("30s"));
+        series("cpu", cpuExpr(w("30s")));
         series("mem", memExpr);
-        series("gpu", gpuExpr("30s"));
+        series("gpu", gpuExpr(w("30s")));
         series("power", powerExpr);
-        series("netRx", netExpr("receive", "30s"));
-        series("netTx", netExpr("transmit", "30s"));
+        series("netRx", netExpr("receive", w("30s")));
+        series("netTx", netExpr("transmit", w("30s")));
     }
 
     onDetailedChanged: if (detailed && enabled) {

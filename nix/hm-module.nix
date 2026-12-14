@@ -73,6 +73,8 @@ self: {
     barOpacity = cfg.opacity.bar;
     layerOpacity = cfg.opacity.layers;
     prometheusUrl = lib.optionalString cfg.metrics.enable cfg.metrics.prometheusUrl;
+    prometheusInstance = lib.optionalString (cfg.metrics.instance != null) cfg.metrics.instance;
+    rateWindow = lib.optionalString (cfg.metrics.rateWindow != null) cfg.metrics.rateWindow;
     grafanaUrl = lib.optionalString (cfg.metrics.enable && cfg.metrics.grafanaUrl != null) cfg.metrics.grafanaUrl;
     cpuClusters = lib.mapAttrsToList (name: cpus: {inherit name cpus;}) cfg.metrics.cpuClusters;
     # Absolute store paths so nothing depends on the systemd unit's PATH.
@@ -315,6 +317,18 @@ in {
         type = lib.types.str;
         default = "http://127.0.0.1:${toString (prom.port or 9090)}";
         description = "Prometheus HTTP API base URL.";
+      };
+      instance = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "laptop";
+        description = "Limit every query to this `instance` label, for a Prometheus that holds several hosts (e.g. a central one this machine remote-writes to). null: no filter, for a local Prometheus.";
+      };
+      rateWindow = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "1m";
+        description = "Window for every rate() in place of the built-in 10-30 s ones, which assume samples every second or so. Use at least twice the scrape interval (e.g. \"1m\" for 15 s scrapes); null keeps the built-in windows.";
       };
       grafanaUrl = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
