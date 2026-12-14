@@ -50,6 +50,10 @@ Rectangle {
     onVisibleChanged: if (visible) loadHistory()
     Component.onCompleted: loadHistory()
 
+    Tooltip {
+        text: "Power measured at the battery; reads ~10% above the system power in the metrics panel" + (root.history.length > 1 ? "\nGraph: charge over the last 6 hours" : "")
+    }
+
     // Charge history, faint, behind the content.
     Sparkline {
         anchors.fill: parent
