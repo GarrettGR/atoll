@@ -70,8 +70,14 @@ Singleton {
     readonly property string smc: 'chip=~".*macsmc_hwmon"'
     readonly property string netDevs: 'device!~"lo|docker.*|br-.*|veth.*|virbr.*|tailscale.*|wg.*|tun.*"'
     readonly property string disks: 'device=~"nvme[0-9]+n[0-9]+|sd[a-z]+|vd[a-z]+|mmcblk[0-9]+"'
+    // Busy = 1 - (idle + iowait). iowait is idle time the kernel attributes
+    // to a task waiting on I/O, not work; counted as busy it made CPU read
+    // 70%+ on a machine htop showed in single digits.
+    function cpuBusyExpr(w: string, sel: string): string {
+        return `1 - avg(sum by (cpu) (rate(node_cpu_seconds_total{mode=~"idle|iowait"${sel}}[${w}])))`;
+    }
     function cpuExpr(w: string): string {
-        return `1 - avg(rate(node_cpu_seconds_total{mode="idle"}[${w}]))`;
+        return cpuBusyExpr(w, "");
     }
     function gpuExpr(w: string): string {
         // Busiest engine (render/compute), as a 0..1 share of wall time.
@@ -229,7 +235,7 @@ Singleton {
                         util: prev[i]?.util ?? NaN
                     }));
             defs.forEach((d, i) => {
-                one(`1 - avg(rate(node_cpu_seconds_total{mode="idle",cpu=~"${d.cpus}"}[10s]))`, v => {
+                one(cpuBusyExpr("10s", `,cpu=~"${d.cpus}"`), v => {
                     out[i].util = v;
                     root.clusters = out.slice();
                 });
