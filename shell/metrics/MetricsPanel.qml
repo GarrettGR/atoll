@@ -51,6 +51,10 @@ ColumnLayout {
                 text: Metrics.reachable ? `Up ${Metrics.duration(Metrics.uptime)}  ·  load ${isNaN(Metrics.load1) ? "–" : Metrics.load1.toFixed(2)}` : "Prometheus unreachable"
                 font.pixelSize: Config.font.small
                 color: Metrics.reachable ? Colors.m3onSurfaceVariant : Colors.m3error
+
+                Tooltip {
+                    text: Metrics.reachable ? "Time since boot  ·  load: runnable tasks, averaged over the last minute" : "No answer from " + (Metrics.url || "Prometheus (prometheusUrl isn't set)")
+                }
             }
         }
         IconButton {
@@ -174,6 +178,10 @@ ColumnLayout {
         color: Colors.layer
         clip: true
 
+        Tooltip {
+            text: "Bytes per second across physical interfaces (loopback, containers, bridges and VPN tunnels excluded)\n↓ receive  ·  ↑ transmit\nGraph: last 10 minutes"
+        }
+
         Sparkline {
             anchors.fill: parent
             anchors.topMargin: 28
@@ -226,6 +234,10 @@ ColumnLayout {
         implicitHeight: diskCol.implicitHeight + 20
         radius: Config.radius.medium
         color: Colors.layer
+
+        Tooltip {
+            text: "Space used on the root filesystem (/)\nR / W: bytes per second read from and written to all physical disks"
+        }
 
         ColumnLayout {
             id: diskCol
