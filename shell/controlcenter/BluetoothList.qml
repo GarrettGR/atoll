@@ -36,8 +36,49 @@ Rectangle {
     radius: Config.radius.medium
     color: Colors.layer
 
-    // Scan only while the list is on screen.
-    onVisibleChanged: if (!visible && adapter?.discovering) adapter.discovering = false
+    // Whether the user asked this list to scan. Not adapter.discovering: that
+    // is true while any program scans (LibrePods does so continuously), and
+    // BlueZ won't let us stop a scan someone else started.
+    property bool scanning: false
+    // Whether the running discovery is ours to stop. Quickshell ignores a
+    // start while the adapter is already discovering.
+    property bool ownsDiscovery: false
+
+    function startOwnDiscovery() {
+        if (adapter.discovering)
+            return;
+        ownsDiscovery = true;
+        adapter.discovering = true;
+    }
+    function setScanning(on: bool) {
+        if (on === scanning || (on && !adapter?.enabled))
+            return;
+        scanning = on;
+        if (on) {
+            startOwnDiscovery();
+        } else if (ownsDiscovery) {
+            ownsDiscovery = false;
+            if (adapter)
+                adapter.discovering = false;
+        }
+    }
+
+    // Scan only on request, and only while the list is on screen.
+    onVisibleChanged: if (!visible) setScanning(false)
+
+    Connections {
+        target: root.adapter
+
+        function onEnabledChanged() {
+            if (!root.adapter.enabled)
+                root.setScanning(false);
+        }
+        // The other program's scan we were relying on ended: start our own.
+        function onDiscoveringChanged() {
+            if (root.scanning && !root.ownsDiscovery)
+                root.startOwnDiscovery();
+        }
+    }
 
     ColumnLayout {
         id: col
@@ -62,7 +103,7 @@ Rectangle {
                 implicitWidth: scanRow.implicitWidth + 20
                 implicitHeight: 30
                 radius: height / 2
-                color: root.adapter?.discovering ? Colors.m3primary : Colors.layerHigh
+                color: root.scanning ? Colors.m3primary : Colors.layerHigh
 
                 Behavior on color {
                     CAnim {}
@@ -77,10 +118,10 @@ Rectangle {
                     MaterialIcon {
                         text: "radar"
                         size: Config.icon.small
-                        color: root.adapter?.discovering ? Colors.m3onPrimary : Colors.m3onSurfaceVariant
+                        color: root.scanning ? Colors.m3onPrimary : Colors.m3onSurfaceVariant
 
                         RotationAnimator on rotation {
-                            running: root.adapter?.discovering ?? false
+                            running: root.scanning
                             from: 0
                             to: 360
                             duration: 2000
@@ -89,14 +130,14 @@ Rectangle {
                         }
                     }
                     StyledText {
-                        text: root.adapter?.discovering ? "Scanning" : "Scan"
+                        text: root.scanning ? "Scanning" : "Scan"
                         font.pixelSize: Config.font.small
-                        color: root.adapter?.discovering ? Colors.m3onPrimary : Colors.m3onSurfaceVariant
+                        color: root.scanning ? Colors.m3onPrimary : Colors.m3onSurfaceVariant
                     }
                 }
                 StateLayer {
-                    tooltip: root.adapter?.discovering ? "Stop scanning" : "Scan for nearby devices to pair"
-                    onClicked: root.adapter.discovering = !root.adapter.discovering
+                    tooltip: root.scanning ? "Stop scanning" : "Scan for nearby devices to pair"
+                    onClicked: root.setScanning(!root.scanning)
                 }
             }
         }
@@ -120,14 +161,14 @@ Rectangle {
             Layout.leftMargin: 8
             Layout.topMargin: 8
             Layout.bottomMargin: 2
-            visible: root.adapter?.discovering ?? false
+            visible: root.scanning
             text: root.nearby.length ? "Available devices" : "Looking for devices…"
             font.weight: Font.Medium
             color: Colors.m3onSurfaceVariant
         }
 
         Repeater {
-            model: root.adapter?.discovering ? root.nearby : []
+            model: root.scanning ? root.nearby : []
 
             delegate: DeviceRow {
                 required property BluetoothDevice modelData
